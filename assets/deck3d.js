@@ -37,6 +37,8 @@ function createView() {
   if (!gl) return null;
 
   const host = document.getElementById('scene');
+  // phones and tablets start on a lighter tier, so quality never visibly drops mid-visit
+  const COARSE = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x080504, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -44,13 +46,13 @@ function createView() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = COARSE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'deck-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.append(renderer.domElement);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  const PERF = { scale: 1, max: 1.5, min: 0.6, acc: 0, n: 0, cool: 0, slow: 0, raisedAt: -99, frame: 0, moving: true, shadowFrames: 4, onScreen: true };
+  const PERF = { scale: 1, max: 1.5, min: 0.6, acc: 0, n: 0, cool: 0, slow: 0, raisedAt: -99, frame: 0, moving: true, shadowFrames: 4, onScreen: true, live: false, covered: false, coverAt: 0, movedAt: 0 };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x080504);
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 2, 700);
@@ -731,7 +733,7 @@ function createView() {
     if (!LOOK) {
       const mirror = new Reflector(new THREE.PlaneGeometry(260, 200), { textureWidth: 640, textureHeight: 400, clipBias: 0.003, shader: DESK_MIRROR });
       const reflect = mirror.onBeforeRender; let mf = 0;
-      mirror.onBeforeRender = function (...args) { if ((mf++ % (PERF.backdrop ? 8 : PERF.moving ? 2 : 4)) === 0) reflect.apply(this, args); };
+      mirror.onBeforeRender = function (...args) { if ((mf++ % (PERF.backdrop ? 8 : PERF.moving ? 1 : 4)) === 0) reflect.apply(this, args); };
       mirror.rotation.x = -Math.PI / 2; mirror.position.set(10, 0.02, 20); mirror.material.transparent = true; mirror.material.depthWrite = false;
       mirror.renderOrder = 1; scene.add(mirror); M.mirror = mirror;
     }
@@ -770,7 +772,7 @@ function createView() {
     lampLight.position.set(-19, 33, -4);
     lampLight.target.position.set(6, 2, 8);
     scene.add(lampLight); scene.add(lampLight.target);
-    lampLight.castShadow = true; lampLight.shadow.mapSize.set(2048, 2048); lampLight.shadow.bias = -0.0004; lampLight.shadow.normalBias = 0.04; lampLight.shadow.camera.near = 4; lampLight.shadow.camera.far = 220; lampLight.shadow.radius = 4;
+    lampLight.castShadow = true; lampLight.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048); lampLight.shadow.bias = -0.0004; lampLight.shadow.normalBias = 0.04; lampLight.shadow.camera.near = 4; lampLight.shadow.camera.far = 220; lampLight.shadow.radius = 4;
     M.lampHead = head;
   }
   tag(lamp, 'lamp');
@@ -907,8 +909,10 @@ function createView() {
      Wide screens see the deck from the front with the case stack to the right; tall screens look down a little
      more steeply, at the deck with the four cases in a row before it. */
   const cam = { w: 1, h: 1, target: new THREE.Vector3(5, 11.2, 7), dir: new THREE.Vector3(-3, 3.4, 52).normalize(), dist: 56, portrait: false };
-  function frame() {
+  function frame(force = false) {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
+    if (!force && w === cam.w && h === cam.h && cam.pr === renderer.getPixelRatio()) return;
+    cam.pr = renderer.getPixelRatio();
     const aspect = w / h;
     cam.w = w; cam.h = h;
     camera.aspect = aspect;
@@ -928,6 +932,13 @@ function createView() {
     renderer.setSize(w, h, false);
     composer && composer.setSize(w, h);
     if (lens) lens.uniforms.res.value.set(w, h);
+    // setting the canvas size wipes it: draw now, before the browser paints, so no blank frame shows
+    renderNow();
+  }
+  function renderNow() {
+    if (!PERF.live) return;
+    placeCamera(); camera.updateMatrixWorld();
+    if (composer) { if (LOOK) lens.uniforms.tDepth.value = composer.readBuffer.depthTexture; composer.render(); } else renderer.render(scene, camera);
   }
   function placeCamera() {
     camera.position.copy(cam.target).addScaledVector(cam.dir, cam.dist); camera.lookAt(cam.target);
@@ -941,7 +952,8 @@ function createView() {
     if (LOOK) rt.depthTexture = new THREE.DepthTexture(1, 1);
     composer = new EffectComposer(renderer, rt);
     if (LOOK) composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1);
-    composer.renderTarget1.samples = composer.renderTarget2.samples = 2;
+    const msaa = COARSE || !renderer.extensions.has('EXT_color_buffer_float') ? 0 : 2;
+    composer.renderTarget1.samples = composer.renderTarget2.samples = msaa;
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.3, 0.55, 0.93);
     composer.addPass(bloom);
@@ -1086,7 +1098,11 @@ function createView() {
     setTheme(tape, instant) { applyTheme(tape, instant || V.instant); },
     _flash() { nextFlash = time; },
     setFocus(id) { S.focus = id; },
-    setBackdrop(on) { PERF.backdrop = on; if (!on) PERF.shadowFrames = 2; },
+    /* covered: the display fills the screen (phones), so once it has powered on the room isn't drawn at all */
+    setBackdrop(on, covered = false) {
+      PERF.backdrop = on; PERF.covered = on && covered; PERF.coverAt = performance.now() + 600;
+      if (!on) { PERF.shadowFrames = 2; renderer.shadowMap.needsUpdate = true; renderNow(); }
+    },
     portrait() { return cam.portrait; },
     screenRect(id) {
       const o = ids.get(id); if (!o) return null;
@@ -1103,12 +1119,13 @@ function createView() {
     setQuality(lite) {
       V.lite = lite;
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
-      PERF.max = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5, Math.sqrt((lite ? 1.1e6 : 2.3e6) / (w * h)));
+      const mobile = COARSE && !lite;
+      PERF.max = Math.min(window.devicePixelRatio || 1, lite ? 1 : mobile ? 1.25 : 1.5, Math.sqrt((lite ? 1.1e6 : mobile ? 1.6e6 : 2.3e6) / (w * h)));
       PERF.min = Math.max(0.5, PERF.max * 0.55);
       PERF.scale = PERF.max;
       renderer.setPixelRatio(PERF.scale); if (composer) composer.setPixelRatio(PERF.scale);
-      renderer.shadowMap.enabled = !lite; lampLight.castShadow = !lite; if (M.mirror) M.mirror.visible = !lite; if (bloom) bloom.enabled = !lite;
-      frame();
+      renderer.shadowMap.enabled = !lite; lampLight.castShadow = !lite; if (M.mirror) M.mirror.visible = !lite && !COARSE; if (bloom) bloom.enabled = !lite;
+      frame(true);
     },
     on: {},
   };
@@ -1239,15 +1256,19 @@ function createView() {
     if (M.rain) { M.rain.uniforms.flash.value = flash; M.rain.uniforms.tint.value.copy(TH.winTint); M.rain.uniforms.sat.value = TH.winSat; M.rain.uniforms.gain.value = TH.winGain; M.rain.uniforms.time.value = V.lite ? 3 : time; }
     placeCamera();
     camera.updateMatrixWorld();
-    if (PERF.moving) PERF.shadowFrames = 2;
-    if (PERF.shadowFrames > 0 && !PERF.backdrop && (!PERF.moving || (PERF.frame & 1) === 0)) { renderer.shadowMap.needsUpdate = true; if (!PERF.moving) PERF.shadowFrames--; }
-    // behind the display the room is mostly covered: half the frames are enough, and the GPU goes to the reading
-    const skip = PERF.backdrop && !PERF.moving && (PERF.frame & 1) === 1;
+    if (PERF.moving) { PERF.shadowFrames = 2; PERF.movedAt = now; }
+    // shadows follow moving parts every frame: updating them every other frame made them flicker behind the tapes
+    if (PERF.shadowFrames > 0 && !PERF.backdrop) { renderer.shadowMap.needsUpdate = true; if (!PERF.moving) PERF.shadowFrames--; }
+    // behind the display the room is mostly covered: half the frames are enough, and the GPU goes to the reading.
+    // On a phone it's fully covered, so nothing is drawn at all
+    const covered = PERF.covered && now > PERF.coverAt;
+    const skip = covered || (PERF.backdrop && !PERF.moving && (PERF.frame & 1) === 1);
     if (!skip) {
       if (composer) { if (LOOK) lens.uniforms.tDepth.value = composer.readBuffer.depthTexture; composer.render(); } else renderer.render(scene, camera);
+      PERF.drawn = (PERF.drawn || 0) + 1;
     }
-    govern(rawDt);
-    if (GOV.pending && !PERF.moving) applyGovernor();
+    if (!covered) govern(rawDt);
+    if (GOV.pending && !PERF.moving && now - PERF.movedAt > 1500) applyGovernor();
   }
   /* keep the frame rate up, calmly: render resolution follows the median frame time against the screen's own
      refresh rate, and only ever changes while nothing is moving (a resize reallocates every render target) */
@@ -1287,7 +1308,7 @@ function createView() {
     PERF.scale = k;
     renderer.setPixelRatio(k);
     if (composer) composer.setPixelRatio(k);
-    frame();
+    frame(true);
   }
 
   const ready = (async () => {
@@ -1317,7 +1338,8 @@ function createView() {
     if (composer) composer.render(); else renderer.render(scene, camera);
     await new Promise((r) => requestAnimationFrame(() => r()));
     new IntersectionObserver((entries) => { PERF.onScreen = entries.some((en) => en.isIntersecting); }).observe(renderer.domElement);
-    new ResizeObserver(frame).observe(host);
+    PERF.live = true;
+    new ResizeObserver(() => frame()).observe(host);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } });
     raf = requestAnimationFrame(loop);
     return true;

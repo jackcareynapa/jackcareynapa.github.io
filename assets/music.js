@@ -280,11 +280,18 @@
        render position, a few milliseconds of work at a time, so building the piece never blocks the page */
     scheduleBar(0); scheduleBar(1);
     const quantum = 128 / SR;
-    for (let b = 2; b < BARS; b++) {
-      if (typeof ctx.suspend !== 'function') { scheduleBar(b); continue; }
+    const done = new Set([0, 1]);
+    const once = (b) => { if (done.has(b)) return; done.add(b); scheduleBar(b); };
+    let failed = typeof ctx.suspend !== 'function';
+    for (let b = 2; b < BARS && !failed; b++) {
       const at = Math.round(((b - 1) * bar) / quantum) * quantum;
-      ctx.suspend(at).then(() => { scheduleBar(b); ctx.resume(); });
+      let p;
+      try { p = ctx.suspend(at); } catch (e) { failed = true; break; }
+      p.then(() => { once(b); ctx.resume(); }, () => { failed = true; });
     }
+    // an engine that can't suspend an offline render rejects at once: it gets the whole piece up front instead
+    await new Promise((res) => setTimeout(res, 0));
+    if (failed) for (let b = 2; b < BARS; b++) once(b);
 
     const t0 = performance.now();
     const out = await ctx.startRendering();
