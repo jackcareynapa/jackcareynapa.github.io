@@ -39,8 +39,10 @@
   };
   const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
   const mqCoarse = matchMedia('(pointer: coarse)');
+  const mqPhone = matchMedia('(max-width: 700px)');
   const prefs = { sound: store.get('sound3', true), volume: store.get('volume', 6), lamp: true };
   const reduced = () => mqReduce.matches;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let lastInput = 'pointer';
 
   /* ------------------------------------------------ state
@@ -48,7 +50,7 @@
      M.deck: which tape is in the deck now. M.run: off | cue (getting ready) | on | pause | wait (open, waiting for
      the visitor's first gesture before any sound may play). */
   const S = { deck: null, chapter: 0, transport: 'stop' };
-  const M = { deck: null, busy: false, rush: false, doorOpen: false, run: 'off', gen: 0, shown: false, counter: 0, played: 0, since: 0 };
+  const M = { deck: null, busy: false, rush: false, doorOpen: false, run: 'off', gen: 0, shown: false, mini: false, counter: 0, played: 0, since: 0 };
 
   /* ------------------------------------------------ routing: / (no tape), /?tape=id (in the deck), /id/track/ (playing) */
   function parseLocation(loc = location) {
@@ -107,8 +109,11 @@
       if (!prefs.sound || !this.unlocked) return false;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
+      // iOS: a 'playback' session plays through the Ring/Silent switch, like a music app
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* unsupported */ }
       const ctx = this.ctx = new AC();
-      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.connect(ctx.destination);
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3;
+      this.route(comp);
       this.out = ctx.createGain(); this.out.connect(comp);
       this.fx = ctx.createGain(); this.fx.connect(this.out);
       this.amb = ctx.createGain(); this.amb.gain.value = 0; this.amb.connect(this.out);
@@ -159,11 +164,39 @@
         if (this.wantMotor) { this.motor(false); this.motor(true); }
       } catch (e) { /* the synthesized stand-ins play instead */ }
     },
+    /* iOS only keeps a media element playing in the background and on the lock screen, so there the mix goes
+       out through one; it also plays through the Silent switch on iOS before 17. ?audio=direct turns it off. */
+    route(comp) {
+      const ctx = this.ctx;
+      const wantBridge = IOS && typeof ctx.createMediaStreamDestination === 'function' && new URLSearchParams(location.search).get('audio') !== 'direct';
+      if (!wantBridge) { comp.connect(ctx.destination); return; }
+      const dest = ctx.createMediaStreamDestination(); comp.connect(dest);
+      const a = this.el = document.createElement('audio');
+      a.setAttribute('playsinline', ''); a.setAttribute('aria-hidden', 'true'); a.srcObject = dest.stream;
+      document.body.append(a);
+      a.play().catch(() => { comp.disconnect(); comp.connect(ctx.destination); this.el = null; a.remove(); });
+    },
+    /* inside a gesture: get the context running (also after an iOS 'interrupted' state) */
+    wake() {
+      const c = this.ctx; if (!c || document.hidden) return;
+      this.resume();
+      if (!this.kicked) { this.kicked = true; const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, c.sampleRate); s.connect(c.destination); s.start(0); }
+      if (this.el && this.el.paused) this.el.play().catch(() => { /* next gesture */ });
+    },
+    sleep() { if (!this.ctx) return; this.ctx.suspend().catch(() => {}); if (this.el) this.el.pause(); },
+    /* in the background only the tape plays: the rain and the deck's own noises go quiet */
+    hush(on) {
+      this.hushed = on; if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this.fx.gain.setTargetAtTime(on ? 0 : 1, t, 0.1);
+      this.amb.gain.setTargetAtTime(this.ambLevel(), t, on ? 0.1 : 0.6);
+    },
+    ambLevel() { return this.hushed ? 0 : M.run === 'on' ? 0.25 : 1; },
     setVolume() {
       if (!this.out) return;
       this.out.gain.setTargetAtTime(prefs.sound ? 0.3 + (prefs.volume / 10) * 0.7 : 0, this.ctx.currentTime, 0.05);
     },
-    resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+    resume() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => { /* needs a gesture */ }); },
     pick(base) {
       if (!this.cues) return null;
       const list = Object.keys(this.cues).filter((k) => k === base || (k.startsWith(base) && /\d$/.test(k) && k.slice(0, -1) === base));
@@ -218,8 +251,8 @@
         case 'plug': this.burst(t, { f: 6000, q: 2, dur: 0.05, gain: 0.25, sweep: 3500 }); this.burst(t + 0.05, { f: 2800, q: 3, dur: 0.008, gain: 0.4 }); this.thump(t + 0.05, { f0: 300, f1: 160, dur: 0.03, gain: 0.25 }); break;
         case 'thunder': {
           const d = 0.9 + Math.random() * 1.3;
-          this.burst(t + d, { type: 'brown', f: 90, q: 0.5, dur: 3.2, gain: 0.28, attack: 0.25, to: this.amb });
-          this.burst(t + d + 0.15, { type: 'brown', f: 160, q: 0.6, dur: 1.6, gain: 0.15, attack: 0.05, to: this.amb });
+          this.burst(t + d, { type: 'brown', f: 90, q: 0.5, dur: 3.2, gain: 0.14, attack: 0.25, to: this.amb });
+          this.burst(t + d + 0.15, { type: 'brown', f: 160, q: 0.6, dur: 1.6, gain: 0.075, attack: 0.05, to: this.amb });
           break;
         }
         default: break;
@@ -263,24 +296,53 @@
     /* the rain, quietly, and a few drips on the sill */
     ambience(on) {
       if (!this.ctx) return;
-      this.amb.gain.setTargetAtTime(on ? (M.run === 'on' ? 0.5 : 1) : 0, this.ctx.currentTime, 0.6);
+      this.amb.gain.setTargetAtTime(on ? this.ambLevel() : 0, this.ctx.currentTime, 0.6);
       this.loop('rain', on, () => {
         const ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.bufs.pink; src.loop = true;
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
         const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320;
-        const g = ctx.createGain(); g.gain.value = 0.035;
+        const g = ctx.createGain(); g.gain.value = 0.014;
         src.connect(hp).connect(lp).connect(g).connect(this.amb); src.start();
         return { g, src: [src] };
       });
       clearInterval(this.dripT);
-      if (on) this.dripT = setInterval(() => { if (this.ctx && prefs.sound && !document.hidden && Math.random() < 0.6) this.burst(this.ctx.currentTime, { f: 3000 + Math.random() * 3000, q: 6, dur: 0.02, gain: 0.012 + Math.random() * 0.018, to: this.amb }); }, 160);
+      if (on) this.dripT = setInterval(() => { if (this.ctx && prefs.sound && !document.hidden && Math.random() < 0.35) this.burst(this.ctx.currentTime, { f: 3000 + Math.random() * 3000, q: 6, dur: 0.02, gain: 0.005 + Math.random() * 0.007, to: this.amb }); }, 160);
     },
     /* the rain steps back while the music plays */
-    duck(on) { if (this.ctx) this.amb.gain.setTargetAtTime(on ? 0.5 : 1, this.ctx.currentTime, 0.6); },
+    duck() { if (this.ctx) this.amb.gain.setTargetAtTime(this.ambLevel(), this.ctx.currentTime, 0.6); },
   };
   const music = {
     ok: () => !!(MUSIC && Sound.ctx && prefs.sound),
     prepare(t) { if (this.ok()) MUSIC.prepare(t); },
+  };
+
+  /* ------------------------------------------------ the lock screen: what's playing, and the transport */
+  const media = {
+    ms: 'mediaSession' in navigator ? navigator.mediaSession : null, key: '',
+    wire() {
+      if (!this.ms) return;
+      const on = (a, fn) => { try { this.ms.setActionHandler(a, fn); } catch (e) { /* not supported here */ } };
+      on('play', () => { if (M.run !== 'on') dispatch('play', null); });
+      on('pause', () => { if (M.run === 'on') dispatch('pause', null); });
+      on('stop', () => dispatch('stop', null));
+      on('nexttrack', () => dispatch('next', null));
+      on('previoustrack', () => dispatch('prev', null));
+    },
+    sync() {
+      if (!this.ms) return;
+      const live = M.deck && M.run !== 'off';
+      const key = live ? `${M.deck}/${S.chapter}` : '';
+      if (key !== this.key) {
+        this.key = key;
+        if (!live || !window.MediaMetadata) this.ms.metadata = null;
+        else {
+          const ch = chaptersOf(M.deck)[S.chapter];
+          this.ms.metadata = new MediaMetadata({ title: ch.title, artist: C.site.owner, album: TAPE[M.deck].title,
+            artwork: [{ src: `${BASE}assets/og.jpg`, sizes: '1200x630', type: 'image/jpeg' }] });
+        }
+      }
+      this.ms.playbackState = !live ? 'none' : M.run === 'pause' ? 'paused' : 'playing';
+    },
   };
 
   /* ------------------------------------------------ DOM build */
@@ -328,8 +390,14 @@
     const hint = h('button', { type: 'button', class: 'play-hint', 'data-act': 'play', hidden: true }, `<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">${GLYPHS.play}</svg><span>Play</span>`);
     document.body.append(hint);
 
+    /* phones: the display minimizes to a slim now-playing bar while the tape keeps running */
+    const np = h('div', { class: 'np-bar', role: 'region', 'aria-label': 'Now playing', hidden: true },
+      `<button type="button" class="np-open" data-act="restore"><i class="dsp-led" aria-hidden="true"></i><span class="np-text"><span class="np-tape"></span><span class="np-ttl"></span></span><span class="np-time" aria-hidden="true">0:00</span><span class="sr-only">Open the display</span></button>`
+      + `<button type="button" class="np-pp" data-act="toggle" aria-label="Pause"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">${GLYPHS.pause}</svg></button>`);
+    document.body.append(np);
+
     buildDisplay();
-    Object.assign(el, { scene, knobs, hw, hint });
+    Object.assign(el, { scene, knobs, hw, hint, np, npTape: $('.np-tape', np), npTtl: $('.np-ttl', np), npTime: $('.np-time', np), npPP: $('.np-pp', np) });
     buildIndex();
     wire();
   }
@@ -389,6 +457,7 @@
         <p class="dsp-trk"></p>
         <p class="dsp-time" aria-hidden="true">0:00</p>
         <div class="dsp-meter" aria-hidden="true"><span>L</span><i class="dsp-bar">${seg}</i><span>R</span><i class="dsp-bar">${seg}</i></div>
+        <button type="button" class="dsp-min" data-act="minimize"><span aria-hidden="true">⌄</span><span class="sr-only">Minimize the display; the tape keeps playing</span></button>
         <button type="button" class="dsp-x" data-act="stop"><span aria-hidden="true">✕</span><span class="sr-only">Stop the tape and close the display</span></button>
       </header>
       <nav class="dsp-tracks" aria-label="Tracks on this tape"></nav>
@@ -440,7 +509,8 @@
     D.el.hidden = false; D.el.classList.remove('off');
     void D.el.offsetWidth;
     D.el.classList.add('on'); html.classList.add('display-open');
-    VIEW.setBackdrop(true);
+    M.mini = false;
+    VIEW.setBackdrop(true, mqPhone.matches);
     if (focus) D.body.focus({ preventScroll: true });
     await wait(reduced() ? 0 : 480);
   }
@@ -477,7 +547,18 @@
     VIEW.setLatched('play', running || M.run === 'pause'); VIEW.setLatched('pause', M.run === 'pause');
     const ready = has && !M.busy && M.run === 'off';
     VIEW.setPlayReady(ready);
-    el.hint.hidden = !(ready && (mqCoarse.matches || !VIEW.ok));
+    el.hint.hidden = !(ready && !M.mini && (mqCoarse.matches || !VIEW.ok));
+    const bar = M.mini && M.deck && M.run !== 'off';
+    el.np.hidden = !bar;
+    if (bar) {
+      const ch = chaptersOf(M.deck)[S.chapter];
+      el.npTape.textContent = `${CASE_LABEL[M.deck]} · Trk ${pad2(S.chapter + 1)}`;
+      el.npTtl.textContent = ch.short || ch.title;
+      const paused = M.run === 'pause';
+      el.np.classList.toggle('paused', paused);
+      el.npPP.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+      el.npPP.querySelector('svg').innerHTML = paused ? GLYPHS.play : GLYPHS.pause;
+    }
     acts('sound').forEach((b) => b.setAttribute('aria-checked', String(prefs.sound)));
     acts('lamp').forEach((b) => b.setAttribute('aria-pressed', String(prefs.lamp)));
     VIEW.setPlug(prefs.sound); VIEW.setLamp(prefs.lamp); VIEW.setVolume(prefs.volume);
@@ -493,6 +574,7 @@
       D.state.textContent = M.run === 'pause' ? 'Paused' : M.run === 'wait' ? 'Ready' : 'Playing';
       D.el.classList.toggle('paused', M.run === 'pause');
     }
+    media.sync();
     ensureLoop();
   }
 
@@ -596,11 +678,11 @@
   function stopTransport(withSound = true) {
     if (M.run === 'off') return;
     M.gen++;
-    const was = M.run; M.run = 'off';
+    const was = M.run; M.run = 'off'; M.mini = false;
     if (withSound) Sound.play('stop');
     if (MUSIC && MUSIC.playing()) MUSIC.stop(was === 'pause' || was === 'wait' ? 0.05 : 0.75);
     Sound.motor(false); Sound.wind(false); Sound.duck(false);
-    if (MUSIC) setTimeout(() => { if (M.run === 'off' && prefs.sound) MUSIC.ambient(true); }, 1500);
+    if (MUSIC) setTimeout(() => { if (M.run !== 'off') return; if (document.hidden) Sound.sleep(); else if (prefs.sound) MUSIC.ambient(true); }, 1500);
     hideDisplay();
     syncUI();
   }
@@ -674,6 +756,16 @@
       if (M.run !== 'off') { goTrack(i); return; }
       S.chapter = i; Act.play();
     },
+    minimize() {
+      if (!M.shown || M.run === 'off') return;
+      hideDisplay(); M.mini = true; syncUI();
+      announce('Display minimized. The tape keeps playing.');
+      if (lastInput === 'key') $('.np-open').focus({ preventScroll: true });
+    },
+    async restore() {
+      if (!M.mini) return;
+      await showDisplay(true); syncUI();
+    },
     reset() { M.counter = 0; Sound.play('tick'); syncUI(); },
     knob() { Sound.play('tick'); Sound.play('tick', { at: 0.05, gain: 0.6 }); },
     sound() {
@@ -730,17 +822,23 @@
     ({
       play: Act.play, pause: Act.pause, stop: Act.stop, eject: Act.eject, rec: () => {}, reset: Act.reset, knob: Act.knob,
       prev: () => Act.step(-1), next: () => Act.step(1), sound: Act.sound, lamp: Act.lamp,
-      'copy-email': () => b && Act.copyEmail(b),
+      'copy-email': () => b && Act.copyEmail(b), minimize: Act.minimize, restore: Act.restore, toggle: () => { Sound.play('key-down'); Act.pause(); },
     }[a] || (() => {}))();
   }
   function wire() {
-    /* browsers only allow audio after a gesture: never try before one */
-    const unlock = () => {
-      Sound.unlocked = true; Sound.ensure(); ensureLoop();
+    /* browsers only allow audio after a gesture: never try before one. A touch's pointerdown is not one (its
+       pointerup, touchend and click are), and iOS can drop a running context to 'interrupted' at any time, so
+       every gesture checks again */
+    const unlock = (ev) => {
+      if (ev.type === 'keydown' && ['Tab', 'Shift', 'Alt', 'Meta', 'Control', 'Escape'].includes(ev.key)) return;
+      if (ev.type === 'pointerup' && ev.pointerType === 'mouse' && Sound.unlocked) return;
+      const first = !Sound.unlocked;
+      Sound.unlocked = true; Sound.ensure(); Sound.wake();
+      if (!first) return;
+      ensureLoop();
       setTimeout(() => { if (M.run === 'wait' && S.transport === 'play') startFromWait(); }, 150);
     };
-    document.addEventListener('pointerdown', unlock, { once: true, capture: true });
-    document.addEventListener('keydown', (ev) => { if (!['Tab', 'Shift', 'Alt', 'Meta', 'Control'].includes(ev.key)) unlock(); }, { once: true, capture: true });
+    for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, unlock, { capture: true, passive: true });
     document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
     document.addEventListener('keydown', () => { lastInput = 'key'; }, true);
     document.addEventListener('click', (ev) => {
@@ -806,11 +904,18 @@
     window.addEventListener('popstate', () => applyRoute(parseLocation(), { fromPop: true }));
     mqReduce.addEventListener('change', syncUI);
     mqCoarse.addEventListener('change', syncUI);
+    mqPhone.addEventListener('change', () => { if (M.shown) VIEW.setBackdrop(true, mqPhone.matches); });
+    /* in the background a playing tape keeps playing (with lock-screen controls); everything else sleeps */
     document.addEventListener('visibilitychange', () => {
       if (!Sound.ctx) return;
-      if (document.hidden) Sound.ctx.suspend(); else Sound.ctx.resume();
+      if (document.hidden) { Sound.hush(true); if (M.run !== 'on') Sound.sleep(); }
+      else {
+        Sound.hush(false); Sound.wake();
+        if (M.run === 'off' && MUSIC && prefs.sound) MUSIC.ambient(true);
+      }
       ensureLoop();
     });
+    media.wire();
   }
 
   /* ------------------------------------------------ reels, needles, counter and the display's meters */
@@ -865,9 +970,9 @@
     }
     setPacks(running ? Math.min(0.6, elapsed() / 300) : 0);
     // the display's own clock and level bars
-    if (M.shown) {
+    if (M.shown || M.mini) {
       const s = Math.floor(elapsed());
-      if (s !== L.sec) { L.sec = s; D.time.textContent = `${Math.floor(s / 60)}:${pad2(s % 60)}`; }
+      if (s !== L.sec) { L.sec = s; const txt = `${Math.floor(s / 60)}:${pad2(s % 60)}`; D.time.textContent = txt; el.npTime.textContent = txt; }
     }
     if (M.shown && t - L.barsAt > 50) {
       L.barsAt = t;

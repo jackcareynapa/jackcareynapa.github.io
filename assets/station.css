@@ -104,6 +104,24 @@ html.no3d .stage::before { display: none; }
 .dsp-bar b:nth-child(n+12).on { background: #ff6a3a; box-shadow: 0 0 5px rgba(255, 90, 40, .6); }
 .dsp-x { width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: var(--amber); font-size: 16px; text-shadow: inherit; }
 .dsp-x:hover { background: var(--amber); color: #1a0e04; text-shadow: none; }
+.dsp-min { display: none; width: 40px; height: 40px; place-items: center; cursor: pointer; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: var(--amber); font-size: 20px; line-height: 1; padding-bottom: 6px; text-shadow: inherit; }
+
+/* --------------------------------------------------------- phones: the display minimized to a now-playing bar */
+.np-bar { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 25; display: flex; gap: 6px; padding: 6px;
+  color: var(--amber); font: 400 13px/1.3 'IBM Plex Mono', ui-monospace, monospace; text-shadow: 0 0 6px var(--amber-glow);
+  background: radial-gradient(ellipse 120% 160% at 50% 0%, rgba(38, 20, 6, .96), rgba(11, 6, 2, .98) 70%), var(--phosphor);
+  border: 1px solid rgba(255, 170, 80, .3); border-radius: 10px; box-shadow: 0 0 0 4px rgba(14, 9, 6, .88), 0 14px 40px rgba(0, 0, 0, .6);
+  animation: np-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes np-in { from { transform: translateY(calc(100% + 24px)); opacity: 0; } }
+.np-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-shadow: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.np-open:active { background: rgba(255, 181, 76, .08); }
+.np-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.np-tape { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--amber-dim); }
+.np-ttl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-time { color: var(--amber-hi); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.np-pp { flex: none; width: 52px; display: grid; place-items: center; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.np-pp svg { width: 14px; height: 14px; fill: currentColor; filter: drop-shadow(0 0 3px var(--amber-glow)); }
+.np-bar.paused .dsp-led { animation: blink 1s steps(1) infinite; }
 
 .dsp-tracks { grid-area: tracks; position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px 4px; }
 .dsp-tracks a { display: inline-flex; align-items: baseline; gap: .7em; padding: .45em .85em; border: 1px solid var(--amber-faint); border-radius: 4px; color: var(--amber-dim); text-decoration: none;
@@ -225,7 +243,7 @@ html.ready .scene { animation: settle 1.4s ease-out; }
 @keyframes settle { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   html.ready .scene { animation: none; }
-  .display.on .dsp-frame, .display.off .dsp-frame, .play-hint, .cursor, .placeholder span::after, .display.paused .dsp-led, .dsp-body.searching .dsp-scroll, .dsp-body.searching .dsp-search { animation: none !important; }
+  .display.on .dsp-frame, .display.off .dsp-frame, .play-hint, .cursor, .placeholder span::after, .display.paused .dsp-led, .dsp-body.searching .dsp-scroll, .dsp-body.searching .dsp-search, .np-bar, .np-bar.paused .dsp-led { animation: none !important; }
   .display::before { transition: none; }
 }
 
@@ -233,8 +251,9 @@ html.ready .scene { animation: settle 1.4s ease-out; }
 @media (max-width: 700px) {
   .display { padding: 0; }
   .dsp-frame { width: 100%; height: 100%; border-radius: 0; border: 0; box-shadow: none; font-size: 15px; }
-  .dsp-head { grid-template-columns: 1fr auto auto; padding: calc(10px + env(safe-area-inset-top)) 10px 10px 16px; gap: 6px 12px; font-size: 11.5px; }
+  .dsp-head { grid-template-columns: 1fr auto auto auto; padding: calc(10px + env(safe-area-inset-top)) 10px 10px 16px; gap: 6px 12px; font-size: 11.5px; }
   .dsp-trk { grid-column: 1 / -1; grid-row: 2; }
+  .dsp-min { display: grid; }
   .dsp-meter { display: none; }
   .dsp-tracks { padding: 10px 16px 2px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .dsp-tracks a { flex: none; }
