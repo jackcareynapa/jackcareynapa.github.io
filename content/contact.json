@@ -1,10 +1,12 @@
 {
   "tape": "contact",
-  "_review": "Approved by the owner for launch (2026-11-24).",
+  "_review": "Approved by the owner for launch (2026-11-24). The descriptions for search engines were approved with the redesign (2026-12-26).",
+  "_description": "Get in touch with Jack Carey by email, or on GitHub, LinkedIn and itch.io.",
   "chapters": [
     {
       "slug": "postcard",
       "title": "Postcard",
+      "_description": "A postcard from the listening station, with every way to say hello to Jack Carey: email, GitHub, LinkedIn and itch.io.",
       "pages": [
         {
           "blocks": [

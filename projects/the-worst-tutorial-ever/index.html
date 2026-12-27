@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Worst Tutorial Ever · Projects · Jack Carey</title>
-<meta name="description" content="A platformer tutorial that breaks itself as you play. The friendly narrator starts lying, the screen glitches, and the controls swap, lock and reshuffle.">
+<meta name="description" content="A PICO-8 platformer tutorial that lies, glitches, scrambles your controls and never lets you skip it. Five lessons, one graded certificate.">
 <link rel="canonical" href="https://jackcareynapa.github.io/projects/the-worst-tutorial-ever/">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Worst Tutorial Ever · Projects · Jack Carey">
-<meta property="og:description" content="A platformer tutorial that breaks itself as you play. The friendly narrator starts lying, the screen glitches, and the controls swap, lock and reshuffle.">
+<meta property="og:description" content="A PICO-8 platformer tutorial that lies, glitches, scrambles your controls and never lets you skip it. Five lessons, one graded certificate.">
 <meta property="og:url" content="https://jackcareynapa.github.io/projects/the-worst-tutorial-ever/">
 <meta property="og:image" content="https://jackcareynapa.github.io/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,10 +17,12 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap" id="fonts" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap"></noscript>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="stylesheet" href="/assets/station.css">
+<link rel="stylesheet" href="/assets/station.css?v=fc179b0e">
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -33,16 +35,15 @@
   <main class="stage" id="stage" aria-labelledby="station-title">
     <h1 class="sr-only" id="station-title">Jack Carey: listening station</h1>
     <div class="scene" id="scene"></div>
-    <noscript><div class="noscript-doc"><h2>Projects</h2><h3>The Worst Tutorial Ever</h3><h4>The Worst Tutorial Ever</h4><p class="p">A platformer tutorial that breaks itself as you play. The friendly narrator starts lying, the screen glitches, and the controls swap, lock and reshuffle.</p><p class="note"></p><p class="note">PICO-8 · Lua · Prototype · Solo · itch.io disclosure: AI-assisted code</p><p><a href="https://jackcarey.itch.io/worst-tutorial-ever" target="_blank" rel="noopener">Open project</a></p><p class="kicker">How to play (this leaflet is unreliable)</p><ol><li><del>Follow the narrator.</del> The narrator gradually corrupts and turns on you.</li><li><del>Learn the controls.</del> Directions swap, backtracking locks, and buttons remap every 3 seconds.</li><li><del>In a hurry? Press Skip Tutorial.</del> It never works.</li></ol><p><a href="/text/">Read the whole site as plain text</a></p></div></noscript>
+    <noscript><div class="noscript-doc"><h2>Projects</h2><h3>The Worst Tutorial Ever</h3><h4>The Worst Tutorial Ever</h4><p class="p">A platformer tutorial that turns on you. The narrator starts out friendly, then lies, while the screen glitches and the controls scramble. Survive all five lessons and you earn a graded certificate.</p><figure><img src="/assets/shots/worst-tutorial.webp" alt="Lesson 2 of the game, Jumping. TUTOR.EXE says: “The spikes are just decoration. Probably.” The player has just died, and red letters say: “Try not dying.”" width="640" height="640" loading="lazy"></figure><p class="note">PICO-8 · Lua · Solo prototype · AI-assisted code, as disclosed on itch.io</p><p><a href="https://jackcarey.itch.io/worst-tutorial-ever" target="_blank" rel="noopener">Open project</a></p><p class="kicker">How to play (this leaflet is unreliable)</p><ol><li><del>Follow the narrator.</del> The narrator slowly corrupts, then turns on you.</li><li><del>Learn the controls.</del> Directions swap, the way back locks, and the buttons remap every 3 seconds.</li><li><del>Something broke? Install the patch.</del> The patch is fake.</li><li><del>In a hurry? Press Skip Tutorial.</del> It never works.</li><li><del>Finish to get your certificate.</del> You do get one. It has your grade on it.</li></ol><p><a href="/text/">Read the whole site as plain text</a></p></div></noscript>
   </main>
   <section class="display" id="display" aria-label="Now playing" hidden></section>
 </div>
 <dialog class="index-dialog" id="index-dialog" aria-labelledby="index-title"></dialog>
 <p class="sr-only" id="announcer" aria-live="polite"></p>
-<script src="/assets/content.js"></script>
-<script src="/assets/art.js"></script>
-<script src="/assets/music.js"></script>
-<script type="module" src="/assets/deck3d.js"></script>
-<script type="module" src="/assets/app.js"></script>
+<script src="/assets/content.js?v=eef36b30"></script>
+<script src="/assets/music.js?v=ea998b53"></script>
+<script type="module" src="/assets/deck3d.js?v=aed79530"></script>
+<script type="module" src="/assets/app.js?v=0958c6a8"></script>
 </body>
 </html>

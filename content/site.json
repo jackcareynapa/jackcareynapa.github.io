@@ -5,7 +5,8 @@
   "siteUrl": "https://jackcareynapa.github.io",
   "base": "/",
   "title": "Jack Carey",
-  "description": "Jack Carey's listening station: liner notes, projects, a résumé and a postcard, played on a late-1970s cassette deck.",
+  "description": "Jack Carey is a software engineer from Napa, California. Pick a cassette and press Play for the story, projects, experience, coursework and a postcard.",
+  "_textDescription": "Everything on Jack Carey's site as one plain page: about, projects, experience, coursework and contact, with no 3D and no sound.",
   "email": "jack.carey.napa@gmail.com",
   "links": [
     { "label": "GitHub", "url": "https://github.com/jackcareynapa", "handle": "github.com/jackcareynapa" },
@@ -13,5 +14,5 @@
     { "label": "itch.io", "url": "https://jackcarey.itch.io", "handle": "jackcarey.itch.io" }
   ],
   "resumePdf": "Jack_Carey_Resume.pdf",
-  "_review": "Approved by the owner for launch (2026-11-24)."
+  "_review": "Approved by the owner for launch (2026-11-24). The descriptions for search engines were approved with the redesign (2026-12-26)."
 }

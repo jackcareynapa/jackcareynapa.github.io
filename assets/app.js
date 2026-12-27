@@ -8,9 +8,8 @@
   'use strict';
 
   const C = window.STATION;
-  const ART = window.STATION_ART;
   const MUSIC = window.STATION_MUSIC || null;
-  if (!C || !ART) return;
+  if (!C) return;
   const BASE = C.site.base;
   const TAPES = C.tapes;
   const TAPE = Object.fromEntries(TAPES.map((t) => [t.id, t]));
@@ -23,14 +22,13 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const html = document.documentElement;
 
-  const CASE_LABEL = { about: 'About', projects: 'Projects', resume: 'Experience', contact: 'Contact' };
+  const CASE_LABEL = { about: 'About', projects: 'Projects', resume: 'Experience', coursework: 'Coursework', contact: 'Contact' };
 
   /* the 3D view, or a stand-in that settles instantly when WebGL is unavailable */
   const NULL_VIEW = new Proxy({ ok: false, ready: Promise.resolve(false), on: {} }, {
     get(t, k) { if (k in t) return t[k]; return () => Promise.resolve(null); },
   });
   const VIEW = window.STATION_VIEW || NULL_VIEW;
-  if (!VIEW.ok) html.classList.add('no3d');
 
   /* ------------------------------------------------ preferences */
   const store = {
@@ -39,7 +37,7 @@
   };
   const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
   const mqCoarse = matchMedia('(pointer: coarse)');
-  const mqPhone = matchMedia('(max-width: 700px)');
+  const mqPhone = matchMedia('(max-width: 700px), (max-height: 480px) and (orientation: landscape)');   // upright, or held sideways (the same line is in station.css)
   const prefs = { sound: store.get('sound3', true), volume: store.get('volume', 6), lamp: true };
   const reduced = () => mqReduce.matches;
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -361,11 +359,7 @@
   const D = {};
 
   function build() {
-    const defsHost = h('div', { class: 'defs', 'aria-hidden': 'true' });
-    defsHost.innerHTML = `<svg width="0" height="0" focusable="false">${ART.defs()}</svg>`;
-    document.body.prepend(defsHost);
     const scene = $('#scene');
-    if (!VIEW.ok) scene.append(h('img', { class: 'static-scene', src: `${BASE}assets/og.jpg`, alt: '' }));
 
     /* the deck's working controls as real elements: hidden until focused, then outlined on the 3D part */
     const hw = h('div', { class: 'hw-a11y', role: 'group', 'aria-label': `${C.site.manufacturer} ${C.site.model} stereo cassette deck` });
@@ -379,12 +373,7 @@
     hw.append(rack, transport, ...knobs, phones, lamp);
     scene.after(hw);
 
-    /* without WebGL: the four tapes as plain buttons */
-    if (!VIEW.ok) {
-      const shelf = h('ul', { class: 'flat-shelf', 'aria-label': 'Cassettes' });
-      for (const t of TAPES) { const li = h('li'); li.innerHTML = `<button type="button" class="case flat-case" data-tape="${t.id}"><span>${esc(CASE_LABEL[t.id])}</span></button>`; shelf.append(li); }
-      $('#stage').append(shelf);
-    }
+    if (!VIEW.ok) standIn(scene);
 
     /* on a touch screen the Play key is small: a big button stands in while a tape waits */
     const hint = h('button', { type: 'button', class: 'play-hint', 'data-act': 'play', hidden: true }, `<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">${GLYPHS.play}</svg><span>Play</span>`);
@@ -435,10 +424,10 @@
       case 'lies': return `<ol class="lies">${b.items.map((i) => `<li><del>${esc(i.text)}</del><span class="fix">${esc(i.fix)}</span></li>`).join('')}</ol>`;
       case 'meta': return `<dl class="meta">${b.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
       case 'diagram': return `<figure class="diagram"><ol>${b.nodes.map((n) => `<li><strong>${esc(n.label)}</strong><span>${esc(n.sub)}</span></li>`).join('')}</ol>${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''}</figure>`;
-      case 'plate': return `<figure class="plate">${ART.plateSVG(b.art)}</figure>`;
+      case 'plate': return `<figure class="plate${b.pixels ? ' pixels' : ''}${b.light ? ' light' : ''}"><button type="button" aria-expanded="false"><img src="${BASE}${esc(b.src)}" alt="${esc(b.alt)}" width="${b.w}" height="${b.h}"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M7.2 1.5h3.3v3.3M10.5 1.5L7 5M4.8 10.5H1.5V7.2M1.5 10.5L5 7"/><path d="M10.3 4.9H7.1V1.7M7.1 4.9l3.4-3.4M1.7 7.1h3.2v3.2M4.9 7.1l-3.4 3.4"/></svg></button></figure>`;
       case 'actions': return `<p class="actions">${b.items.map((a) => { const u = href(a.href); return `<a class="act act-${a.kind || 'secondary'}" href="${esc(u)}"${extAttrs(u)}>${esc(a.label)}${u.startsWith('https://') ? '<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span>' : ''}</a>`; }).join('')}</p>`;
       case 'entries': return b.items.map((i) => `<section class="entry"><h4>${esc(i.title)}</h4><p class="entry-meta">${esc(i.org)} · ${esc(i.where)} · <time>${esc(i.when)}</time></p><ul>${i.bullets.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('');
-      case 'courses': return `<table class="courses"><thead><tr><th scope="col">Code</th><th scope="col">Course</th><th scope="col">Where</th></tr></thead><tbody>${b.items.map((c) => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join('')}</tbody></table>`;
+      case 'courses': return `<ul class="courses">${b.items.map((c) => `<li><a href="${esc(c.url)}"${extAttrs(c.url)}>${lastWordWith(c.name, ' ↗')}<span class="sr-only"> (opens in a new tab)</span></a><span class="where">${esc(c.code)} · ${esc(c.where)}</span><p>${esc(c.text)}</p></li>`).join('')}</ul>`;
       case 'log': return `<ul class="log">${b.items.map((i) => `<li><a href="${BASE}${i.track}/" data-route>${esc(i.title)}</a><span>${esc(i.text)}</span></li>`).join('')}</ul>`;
       case 'email': return `<div class="email"><a class="email-addr" href="mailto:${esc(C.site.email)}">${esc(C.site.email)}</a><button type="button" class="act act-secondary" data-act="copy-email">Copy address</button><span class="copy-status" role="status"></span></div>`;
       case 'links': return `<ul class="links">${C.site.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener"><strong>${esc(l.label)}</strong><span>${esc(l.handle)}</span><span class="sr-only"> (opens in a new tab)</span></a></li>`).join('')}</ul>`;
@@ -453,12 +442,12 @@
     const key = (a, label, short) => `<button type="button" class="dsp-key key-${a}" data-act="${a}" aria-label="${esc(label)}"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">${GLYPHS[a]}</svg><span aria-hidden="true">${short}</span></button>`;
     d.innerHTML = `<div class="dsp-frame">
       <header class="dsp-head">
-        <p class="dsp-status"><i class="dsp-led" aria-hidden="true"></i><span class="dsp-state">Playing</span><span class="dsp-tape"></span></p>
+        <p class="dsp-status"><i class="dsp-led" aria-hidden="true"></i><span class="dsp-word"><span class="dsp-state">Playing</span></span><span class="dsp-tape"></span></p>
         <p class="dsp-trk"></p>
         <p class="dsp-time" aria-hidden="true">0:00</p>
         <div class="dsp-meter" aria-hidden="true"><span>L</span><i class="dsp-bar">${seg}</i><span>R</span><i class="dsp-bar">${seg}</i></div>
-        <button type="button" class="dsp-min" data-act="minimize"><span aria-hidden="true">⌄</span><span class="sr-only">Minimize the display; the tape keeps playing</span></button>
-        <button type="button" class="dsp-x" data-act="stop"><span aria-hidden="true">✕</span><span class="sr-only">Stop the tape and close the display</span></button>
+        <button type="button" class="dsp-min" data-act="minimize"><span aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M2.4 4L6 8L9.6 4"/></svg></span><span class="sr-only">Minimize the display; the tape keeps playing</span></button>
+        <button type="button" class="dsp-x" data-act="stop"><span aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M3 3L9 9M9 3L3 9"/></svg></span><span class="sr-only">Stop the tape and close the display</span></button>
       </header>
       <nav class="dsp-tracks" aria-label="Tracks on this tape"></nav>
       <div class="dsp-body" tabindex="-1"><div class="dsp-scroll"></div><p class="dsp-search" aria-hidden="true"></p></div>
@@ -472,12 +461,23 @@
       tracks: $('.dsp-tracks', d), body: $('.dsp-body', d), scroll: $('.dsp-scroll', d), search: $('.dsp-search', d),
     });
   }
+  /* without WebGL, or when it gives up while starting: the still of the room, and the tapes as plain buttons */
+  function standIn(scene) {
+    html.classList.add('no3d');
+    scene.innerHTML = `<picture><source media="(max-aspect-ratio: 19/20)" srcset="${BASE}assets/still-tall.jpg"><img class="static-scene" src="${BASE}assets/still-wide.jpg" alt=""></picture>`;
+    const shelf = h('ul', { class: 'flat-shelf', 'aria-label': 'Cassettes' });
+    for (const t of TAPES) { const li = h('li'); li.innerHTML = `<button type="button" class="case flat-case" data-tape="${t.id}"><span>${esc(CASE_LABEL[t.id])}</span></button>`; shelf.append(li); }
+    $('#stage').append(shelf);
+  }
+  /* on a phone the track tabs run off the side: the current one is always brought to the middle */
+  function centreTab() { const a = $('[aria-current]', D.tracks); if (a) D.tracks.scrollLeft = a.offsetLeft - (D.tracks.clientWidth - a.offsetWidth) / 2; }
   function fillDisplay() {
     const t = TAPE[S.deck], chs = chaptersOf(S.deck), ch = chs[S.chapter];
     D.tape.textContent = CASE_LABEL[S.deck];
     D.trk.innerHTML = `<span class="lbl">Trk</span> ${pad2(S.chapter + 1)}<span class="of">/${pad2(chs.length)}</span> <span class="ttl">${esc(ch.short || ch.title)}</span>`;
     D.tracks.hidden = chs.length < 2;
     D.tracks.innerHTML = chs.length > 1 ? chs.map((c, i) => `<a href="${BASE}${S.deck}/${c.slug}/" data-track="${i}"${i === S.chapter ? ' aria-current="page"' : ''}><span class="n">${pad2(i + 1)}</span>${esc(c.short || c.title)}</a>`).join('') : '';
+    centreTab();
     D.scroll.innerHTML = ch.pages.map((pg, i) => `<section class="dsp-page" aria-label="${esc(ch.title)}${ch.pages.length > 1 ? `, part ${i + 1}` : ''}">${pg.blocks.map(block).join('')}</section>`).join('');
     D.body.setAttribute('aria-label', `${t.title}, track ${S.chapter + 1}: ${ch.title}`);
     D.el.setAttribute('aria-label', `Now playing: ${t.title}`);
@@ -498,7 +498,8 @@
     $$('.headline', D.scroll).slice(0, 2).forEach((hl, k) => {
       const text = hl.textContent;
       hl.setAttribute('aria-label', text);
-      hl.innerHTML = `${[...text].map((ch) => `<span class="ink" aria-hidden="true">${ch === ' ' ? ' ' : esc(ch)}</span>`).join('')}${k === 0 ? '<span class="cursor" aria-hidden="true"></span>' : ''}`;
+      // letters are animated one by one but kept together as words, so a line never breaks inside one
+      hl.innerHTML = text.split(' ').map((word, i, all) => `<span class="word" aria-hidden="true">${[...word].map((ch) => `<span class="ink">${esc(ch)}</span>`).join('')}${k === 0 && i === all.length - 1 ? '<span class="cursor"></span>' : ''}</span>`).join(' ');
       [...hl.querySelectorAll('.ink')].forEach((s, i) => s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 40, delay: 160 + i * 18, fill: 'backwards' }));
     });
   }
@@ -506,7 +507,7 @@
     if (M.shown) { fillDisplay(); return; }
     M.shown = true;
     fillDisplay();
-    D.el.hidden = false; D.el.classList.remove('off');
+    D.el.hidden = false; D.el.classList.remove('off'); centreTab();
     void D.el.offsetWidth;
     D.el.classList.add('on'); html.classList.add('display-open');
     M.mini = false;
@@ -578,6 +579,23 @@
     ensureLoop();
   }
 
+  /* a sign that stays on the same line as the last word */
+  function lastWordWith(text, sign) {
+    const at = text.lastIndexOf(' ') + 1;
+    return `${esc(text.slice(0, at))}<span class="keep">${esc(text.slice(at))}<span aria-hidden="true">${sign}</span></span>`;
+  }
+
+  /* the pictures on the display: small and amber like everything there, or large and in their own colours */
+  function enlarge(pic, on) {
+    pic.classList.toggle('big', on);
+    $('button', pic).setAttribute('aria-expanded', String(on));
+    pic.scrollIntoView({ block: 'nearest' });
+  }
+  /* a tape's pictures are fetched while it is on its way to the deck */
+  function preload(tape) {
+    for (const c of chaptersOf(tape)) for (const pg of c.pages) for (const b of pg.blocks) if (b.t === 'plate') new Image().src = BASE + b.src;
+  }
+
   /* ------------------------------------------------ the mechanism: the tape travels to wherever S says */
   function rush() { M.rush = true; VIEW.speed(3.2); }
   const door = {
@@ -609,7 +627,7 @@
         }
         // the new tape: its case comes out and opens, the cassette rises out and drops into the deck
         const t = target;
-        music.prepare(t);
+        music.prepare(t); preload(t);
         Sound.play('lift', { gain: 0.6 });
         await VIEW.caseOut(t);
         Sound.play('case-open');
@@ -852,11 +870,14 @@
       }
       const c = ev.target.closest('.case');
       if (c) { Act.selectTape(c.dataset.tape); return; }
+      const pic = ev.target.closest('.plate');
+      if (pic) { enlarge(pic, !pic.classList.contains('big')); return; }
       const b = ev.target.closest('[data-act]');
       if (b) dispatch(b.dataset.act, b);
     });
     /* the 3D deck reports what was pressed */
     Object.assign(VIEW.on, {
+      gone() { standIn(el.scene); syncUI(); },     // the graphics connection dropped and never came back
       act: (a) => dispatch(a, null),
       tape: (id) => Act.selectTape(id),
       volume: (v) => Act.volume(v),
@@ -886,7 +907,7 @@
     document.addEventListener('focusin', () => { if (!focusRaf) focusRaf = requestAnimationFrame(follow); });
 
     document.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && M.shown && !$('#index-dialog').open) { ev.preventDefault(); dispatch('stop', null); return; }
+      if (ev.key === 'Escape' && M.shown && !$('#index-dialog').open) { ev.preventDefault(); const big = $('.plate.big', D.el); if (big) enlarge(big, false); else dispatch('stop', null); return; }
       if (M.shown && D.el.contains(document.activeElement) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
         if (ev.key === 'ArrowRight') { ev.preventDefault(); dispatch('next', null); }
         if (ev.key === 'ArrowLeft') { ev.preventDefault(); dispatch('prev', null); }
@@ -987,9 +1008,6 @@
 
   /* ------------------------------------------------ start */
   function start() {
-    const nav = navigator;
-    const lite = (nav.connection && nav.connection.saveData) || (nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2);
-    if (lite) html.classList.add('lite');
     build();
     const r = parseLocation();
     if (r.tape) { S.deck = r.tape; S.chapter = r.chapter; S.transport = r.open ? 'play' : 'stop'; M.deck = r.tape; }
@@ -998,8 +1016,8 @@
     commit(false);
     if (r.notFound) announce('That address is not on any tape. Here is the station instead.');
     VIEW.instant(true); syncUI(); VIEW.instant(reduced());
-    Promise.resolve(VIEW.ready).then(() => {
-      if (lite) VIEW.setQuality(true);
+    Promise.resolve(VIEW.ready).then((drawn) => {
+      if (!drawn && !html.classList.contains('no3d')) standIn(el.scene);
       html.classList.add('ready');
       if (S.transport === 'play' && M.deck) { M.run = 'wait'; showDisplay(false); }
       syncUI();

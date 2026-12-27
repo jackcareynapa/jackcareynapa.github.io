@@ -1,0 +1,233 @@
+{
+  "tape": "coursework",
+  "_review": "Written 2026-12-24 from the universities' own course pages, approved by the owner for launch (2026-12-26). The twelve older courses come from the previous site's courses.json; COMPSCI 364 and CULANTH 248 were added by the owner. No semesters or grades, as before.",
+  "_description": "Jack Carey's computer science coursework: fourteen courses at Duke University and the University of Sydney, from game design to networks.",
+  "chapters": [
+    {
+      "slug": "game-design",
+      "title": "Computer Game Design",
+      "short": "Game Design",
+      "_description": "COMPSCI 364, Computer Game Design, at Duke: taking 2D games from concept to prototype to playtest, and how play grows out of rules.",
+      "sources": [
+        "https://cs.duke.edu/courses/computer-game-design",
+        "https://cs.duke.edu/undergraduate/bulletin-fall-summer-2026"
+      ],
+      "pages": [
+        {
+          "blocks": [
+            {
+              "t": "kicker",
+              "text": "Fourteen courses, two hemispheres"
+            },
+            {
+              "t": "h",
+              "text": "Computer Game Design"
+            },
+            {
+              "t": "p",
+              "text": "How games are built, tested and refined. You take a 2D game from an idea to a prototype to a playtest, and learn how the way people play grows out of the rules you give them."
+            },
+            {
+              "t": "note",
+              "text": "COMPSCI 364 · Duke University · Ran as a special topic until it earned its own number"
+            },
+            {
+              "t": "actions",
+              "items": [
+                {
+                  "label": "Course page",
+                  "href": "https://cs.duke.edu/courses/computer-game-design",
+                  "kind": "primary"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ai-and-society",
+      "title": "AI & Society: Disrupting Algorithms",
+      "short": "AI & Society",
+      "_description": "CULANTH 248, AI & Society: Disrupting Algorithms, at Duke: what artificial intelligence does to work, knowledge, ownership and the environment.",
+      "sources": [
+        "https://culturalanthropology.duke.edu/courses/ai-society-disrupting-algorithms"
+      ],
+      "pages": [
+        {
+          "blocks": [
+            {
+              "t": "h",
+              "text": "AI & Society: Disrupting Algorithms"
+            },
+            {
+              "t": "p",
+              "text": "The half of AI that isn't code. What it does to people and to the planet: how it is changing jobs, creativity, knowledge, ownership and even close relationships, and what it has in common with the big leaps of the past."
+            },
+            {
+              "t": "note",
+              "text": "CULANTH 248 · Duke University · Cultural anthropology, cross-listed in four other programs"
+            },
+            {
+              "t": "actions",
+              "items": [
+                {
+                  "label": "Course page",
+                  "href": "https://culturalanthropology.duke.edu/courses/ai-society-disrupting-algorithms",
+                  "kind": "primary"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ai-and-machine-learning",
+      "title": "AI & Machine Learning",
+      "short": "AI & ML",
+      "_description": "Jack Carey's courses in artificial intelligence, applied machine learning and data mining, at Duke and the University of Sydney.",
+      "pages": [
+        {
+          "blocks": [
+            {
+              "t": "h",
+              "text": "AI & Machine Learning"
+            },
+            {
+              "t": "courses",
+              "items": [
+                {
+                  "code": "COMPSCI 370",
+                  "name": "Introduction to Artificial Intelligence",
+                  "where": "Duke University",
+                  "text": "Search, planning, logic, Bayesian networks, robotics and machine learning.",
+                  "url": "https://cs.duke.edu/courses/introduction-artificial-intelligence"
+                },
+                {
+                  "code": "COMPSCI 290",
+                  "name": "Applied Machine Learning",
+                  "where": "Duke University",
+                  "text": "Learning from tables, images and language, from linear models to transformers.",
+                  "url": "https://sites.duke.edu/compsci_290_02_f24/"
+                },
+                {
+                  "code": "COMP 4318",
+                  "name": "Machine Learning and Data Mining",
+                  "where": "University of Sydney",
+                  "text": "Finding patterns in large datasets, then checking that they are really there.",
+                  "url": "https://www.sydney.edu.au/units/COMP4318"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "systems",
+      "title": "Systems",
+      "short": "Systems",
+      "_description": "Jack Carey's systems courses at Duke: how computers run programs, how networks carry data, and who writes the rules of the internet.",
+      "pages": [
+        {
+          "blocks": [
+            {
+              "t": "h",
+              "text": "Systems"
+            },
+            {
+              "t": "courses",
+              "items": [
+                {
+                  "code": "COMPSCI 210",
+                  "name": "Introduction to Computer Systems",
+                  "where": "Duke University",
+                  "text": "What happens underneath a programming language: C, assembly, memory, processes and concurrency.",
+                  "url": "https://cs.duke.edu/courses/introduction-computer-systems"
+                },
+                {
+                  "code": "COMPSCI 356",
+                  "name": "Computer Network Architecture",
+                  "where": "Duke University",
+                  "text": "The internet, layer by layer: HTTP, DNS, TCP/IP, routing and sockets.",
+                  "url": "https://cs.duke.edu/courses/computer-network-architecture-0"
+                },
+                {
+                  "code": "COMPSCI 342",
+                  "name": "Information and the Internet",
+                  "where": "Duke University",
+                  "text": "Who writes the internet's rules: standards, patents, law and ethics.",
+                  "url": "https://cs.duke.edu/courses/technical-and-social-analysis-information-and-internet-1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "algorithms-and-math",
+      "title": "Algorithms & Math",
+      "short": "Algorithms & Math",
+      "_description": "Jack Carey's algorithms and math courses: data structures, algorithm design, discrete math, linear algebra, calculus and probability.",
+      "pages": [
+        {
+          "blocks": [
+            {
+              "t": "h",
+              "text": "Algorithms & Math"
+            },
+            {
+              "t": "courses",
+              "items": [
+                {
+                  "code": "COMPSCI 201",
+                  "name": "Data Structures & Algorithms",
+                  "where": "Duke University",
+                  "text": "Lists, trees, maps, graphs and recursion.",
+                  "url": "https://cs.duke.edu/courses/data-structures-and-algorithms-0"
+                },
+                {
+                  "code": "COMPSCI 330",
+                  "name": "Design & Analysis of Algorithms",
+                  "where": "Duke University",
+                  "text": "Dynamic programming, graphs, and the problems that stay hard.",
+                  "url": "https://cs.duke.edu/courses/introduction-design-and-analysis-algorithms-0"
+                },
+                {
+                  "code": "MATH 1064",
+                  "name": "Discrete Mathematics for Computation",
+                  "where": "University of Sydney",
+                  "text": "Logic, sets, counting, graphs and proofs.",
+                  "url": "https://www.sydney.edu.au/units/MATH1064"
+                },
+                {
+                  "code": "MATH 221",
+                  "name": "Linear Algebra",
+                  "where": "Duke University",
+                  "text": "Linear transformations, eigenvalues and first proofs.",
+                  "url": "https://math.duke.edu/courses/linear-algebra"
+                },
+                {
+                  "code": "MATH 222",
+                  "name": "Advanced Multivariable Calculus",
+                  "where": "Duke University",
+                  "text": "Multiple integrals, and the theorems of Green, Stokes and Gauss.",
+                  "url": "https://math.duke.edu/courses/advanced-multivariable-calculus-0"
+                },
+                {
+                  "code": "MATH 230",
+                  "name": "Probability",
+                  "where": "Duke University",
+                  "text": "Random variables, distributions and the central limit theorem.",
+                  "url": "https://math.duke.edu/courses/probability-2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

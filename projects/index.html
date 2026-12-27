@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Projects · Jack Carey</title>
-<meta name="description" content="A space-themed navigation game for Wikipedia. Name a destination article and your ship flies the shortest link path there, hop by hop, through the real links on each live page.">
+<meta name="description" content="Things Jack Carey has built: a Wikipedia flight game, a tutorial that lies to you, and a map of Napa Valley wineries.">
 <link rel="canonical" href="https://jackcareynapa.github.io/projects/">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Projects · Jack Carey">
-<meta property="og:description" content="A space-themed navigation game for Wikipedia. Name a destination article and your ship flies the shortest link path there, hop by hop, through the real links on each live page.">
+<meta property="og:description" content="Things Jack Carey has built: a Wikipedia flight game, a tutorial that lies to you, and a map of Napa Valley wineries.">
 <meta property="og:url" content="https://jackcareynapa.github.io/projects/">
 <meta property="og:image" content="https://jackcareynapa.github.io/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -17,10 +17,12 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap" id="fonts" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Caveat:wght@700&family=Jost:wght@500;600&family=Pinyon+Script&family=Barlow+Semi+Condensed:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Michroma&display=swap"></noscript>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js"}}</script>
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js">
-<link rel="stylesheet" href="/assets/station.css">
+<link rel="stylesheet" href="/assets/station.css?v=fc179b0e">
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -33,16 +35,15 @@
   <main class="stage" id="stage" aria-labelledby="station-title">
     <h1 class="sr-only" id="station-title">Jack Carey: listening station</h1>
     <div class="scene" id="scene"></div>
-    <noscript><div class="noscript-doc"><h2>Projects</h2><h3>Wikinaut</h3><h4>Wikinaut</h4><p class="p">A space-themed navigation game for Wikipedia. Name a destination article and your ship flies the shortest link path there, hop by hop, through the real links on each live page.</p><p class="note"></p><p class="note">Python · Flask · JavaScript · SQLite · Fly.io</p><p class="credit">The backend is a fork of Six Degrees of Wikipedia (jwngr/sdow) by Jacob Wenger.</p><p><a href="https://github.com/jackcareynapa/wikinaut#install-the-userscript" target="_blank" rel="noopener">Open project</a> · <a href="https://github.com/jackcareynapa/wikinaut" target="_blank" rel="noopener">View source</a></p><p class="kicker">How to play</p><ol><li><strong>Set coordinates.</strong> Open any English Wikipedia article and type a destination into the console. Autocomplete helps.</li><li><strong>Chart course.</strong> The backend finds the shortest link path and draws it as a star map. When several routes tie, the pager steps through them.</li><li><strong>Launch.</strong> The ship flies to each next link on the page and jumps through hyperspace to the next article, until you arrive.</li></ol><p class="kicker">How it works</p><ol class="flow"><li>Userscript: console + flight on the live page</li><li>Flask API: Docker on Fly.io</li><li>Bidirectional BFS: memory-mapped CSR arrays</li><li>SQLite link graph: built from Wikipedia dumps</li></ol><p></p><ul><li>Rebuilt the multi-GB data pipeline in Python 3 for Wikipedia&#x27;s 2024 schema change, which silently broke upstream builds.</li><li>Live-page link matching handles redirects, two page renderers and collapsed sections, with a direct-URL fallback.</li></ul><p><a href="/text/">Read the whole site as plain text</a></p></div></noscript>
+    <noscript><div class="noscript-doc"><h2>Projects</h2><h3>Wikinaut</h3><h4>Wikinaut</h4><p class="p">Pick any Wikipedia article and fly there. Wikinaut finds the shortest chain of links, then pilots your ship through it, one real page at a time.</p><figure><img src="/assets/shots/wikinaut.webp" alt="Wikinaut on the Wikipedia article “Cassette tape”: a route to Napa, California by way of Magnavox is drawn on the star chart, and the rocket has just left its launch pad." width="1280" height="849" loading="lazy"></figure><p class="note">Python · Flask · JavaScript · SQLite · AWS</p><p class="credit">The backend is a fork of Six Degrees of Wikipedia (jwngr/sdow) by Jacob Wenger.</p><p><a href="https://github.com/jackcareynapa/wikinaut#install-the-userscript" target="_blank" rel="noopener">Open project</a> · <a href="https://github.com/jackcareynapa/wikinaut" target="_blank" rel="noopener">View source</a></p><p class="kicker">How to play</p><ol><li><strong>Set coordinates.</strong> Open any English Wikipedia article and type where you want to go. Autocomplete helps.</li><li><strong>Chart course.</strong> The shortest route appears as a star map. If several routes tie, flip through them and pick one.</li><li><strong>Launch.</strong> Your ship flies to the next link on the page and jumps through hyperspace to that article. Repeat until you arrive.</li></ol><p class="kicker">How it works</p><ol class="flow"><li>Userscript: draws the console and flies the ship on the live page</li><li>Flask API: Docker on AWS</li><li>Bidirectional BFS: searches from both ends until they meet</li><li>SQLite link graph: English Wikipedia&#x27;s links, as of December 2026</li></ol><p></p><ul><li>The multi-gigabyte data pipeline is rebuilt in Python 3, after a 2024 change to Wikipedia&#x27;s database silently broke the original.</li><li>The ship finds its link on the live page even behind a redirect or inside a collapsed section. If the link is gone, it jumps straight to the article.</li><li>The next article loads while you fly, so one hop runs smoothly into the next.</li></ul><p><a href="/text/">Read the whole site as plain text</a></p></div></noscript>
   </main>
   <section class="display" id="display" aria-label="Now playing" hidden></section>
 </div>
 <dialog class="index-dialog" id="index-dialog" aria-labelledby="index-title"></dialog>
 <p class="sr-only" id="announcer" aria-live="polite"></p>
-<script src="/assets/content.js"></script>
-<script src="/assets/art.js"></script>
-<script src="/assets/music.js"></script>
-<script type="module" src="/assets/deck3d.js"></script>
-<script type="module" src="/assets/app.js"></script>
+<script src="/assets/content.js?v=eef36b30"></script>
+<script src="/assets/music.js?v=ea998b53"></script>
+<script type="module" src="/assets/deck3d.js?v=aed79530"></script>
+<script type="module" src="/assets/app.js?v=0958c6a8"></script>
 </body>
 </html>

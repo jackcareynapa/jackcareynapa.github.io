@@ -12,7 +12,6 @@ html, body { margin: 0; }
 body { background: var(--night); color: var(--cream); font: 16px/1.5 'Barlow Semi Condensed', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 button { font: inherit; color: inherit; }
 .skip-link { position: fixed; left: 12px; top: -60px; z-index: 60; background: var(--amber); color: #1a0e04; padding: 8px 14px; font-weight: 600; }
@@ -23,9 +22,13 @@ html:not(.display-open) .skip-link { display: none; }
 .viewport { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--night); }
 .stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
 .scene { position: absolute; inset: 0; }
-/* while the 3D room starts, a soft still of it stands in */
-.stage::before { content: ''; position: absolute; inset: -20px; background: url(og.jpg) center / cover no-repeat; filter: blur(10px) brightness(.8); opacity: 1; transition: opacity .9s ease; pointer-events: none; }
-html.ready .stage::before { opacity: 0; }
+/* while the 3D room starts, a soft still of it stands in. It stays up until the room has faded in over it, so the screen never dips to black */
+.stage::before { content: ''; position: absolute; inset: -20px; background: url(still-wide.jpg) center / cover no-repeat; filter: blur(10px) brightness(.8); opacity: 1; pointer-events: none; }
+@media (max-aspect-ratio: 19/20) { .stage::before { background-image: url(still-tall.jpg); background-position: 50% 80%; } .static-scene { object-position: 50% 80%; } }   /* cut the way the camera moves: most of it at the top */
+html.ready .stage::before { opacity: 0; transition: opacity .3s ease 1.4s; }
+/* and it steps back in at once if the graphics connection drops */
+html.room-out .stage::before { opacity: 1; transition: none; }
+html.room-out .deck-canvas { visibility: hidden; }
 html.no3d .stage::before { display: none; }
 .deck-canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .static-scene { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -37,14 +40,20 @@ html.no3d .stage::before { display: none; }
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hw-item.is-focused { clip-path: none; outline: 3px solid var(--focus); outline-offset: 0; border-radius: 8px; box-shadow: 0 0 0 7px rgba(240, 179, 90, .22), 0 0 24px rgba(240, 179, 90, .35); }
 .hw-item:focus-visible { outline: none; }
-.ink { display: inline-block; white-space: pre; }
+.word { display: inline-block; white-space: nowrap; }
+.ink { display: inline-block; }
 
 /* without WebGL: the tapes as plain buttons over the still */
 .flat-shelf { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(640px, calc(100vw - 24px)); }
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: min(880px, calc(100vw - 24px)); }
 .flat-case { width: 100%; min-height: 56px; cursor: pointer; border: 1px solid rgba(255, 220, 170, .35); border-radius: 4px; background: rgba(16, 10, 6, .78); color: var(--cream);
-  font: 400 13px/1.2 'Michroma', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  font: 400 min(13px, 3.6vw)/1.2 'Michroma', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
 .flat-case:hover, .flat-case[aria-current] { border-color: var(--amber); color: var(--amber); }
+@media (max-width: 920px) {
+  .flat-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flat-shelf li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+html.no3d .play-hint { display: none; }   /* these buttons play a tape by themselves, and the hint would lie on top of them */
 
 /* on touch screens, a big Play stands in for the small key while a tape waits */
 .play-hint { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; display: inline-flex; align-items: center; gap: 10px;
@@ -90,6 +99,7 @@ html.no3d .stage::before { display: none; }
 .dsp-status { display: flex; align-items: center; gap: 10px; }
 .dsp-led { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px 2px var(--amber-glow); flex: none; }
 .display.paused .dsp-status .dsp-led { animation: blink 1s steps(1) infinite; }
+.dsp-word { display: contents; }
 .dsp-tape { font-family: 'Michroma', sans-serif; font-weight: 400; letter-spacing: .08em; color: var(--amber-hi); }
 .dsp-tape::before { content: '·'; margin-right: 10px; color: var(--amber-dim); }
 .dsp-trk { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--amber-dim); }
@@ -102,12 +112,15 @@ html.no3d .stage::before { display: none; }
 .dsp-bar b { width: 5px; height: 6px; background: rgba(255, 181, 76, .14); border-radius: 1px; }
 .dsp-bar b.on { background: var(--amber); box-shadow: 0 0 4px var(--amber-glow); }
 .dsp-bar b:nth-child(n+12).on { background: #ff6a3a; box-shadow: 0 0 5px rgba(255, 90, 40, .6); }
-.dsp-x { width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: var(--amber); font-size: 16px; text-shadow: inherit; }
-.dsp-x:hover { background: var(--amber); color: #1a0e04; text-shadow: none; }
-.dsp-min { display: none; width: 40px; height: 40px; place-items: center; cursor: pointer; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: var(--amber); font-size: 20px; line-height: 1; padding-bottom: 6px; text-shadow: inherit; }
+.dsp-x, .dsp-min { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--amber-faint); border-radius: 6px; background: transparent; color: var(--amber); }
+.dsp-min { display: none; }
+.dsp-x svg, .dsp-min svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.dsp-x [aria-hidden], .dsp-min [aria-hidden] { filter: drop-shadow(0 0 3px var(--amber-glow)); }
+.dsp-x:hover { background: var(--amber); color: #1a0e04; }
+.dsp-x:hover [aria-hidden] { filter: none; }
 
 /* --------------------------------------------------------- phones: the display minimized to a now-playing bar */
-.np-bar { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 25; display: flex; gap: 6px; padding: 6px;
+.np-bar { position: fixed; left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 25; display: flex; gap: 6px; padding: 6px;
   color: var(--amber); font: 400 13px/1.3 'IBM Plex Mono', ui-monospace, monospace; text-shadow: 0 0 6px var(--amber-glow);
   background: radial-gradient(ellipse 120% 160% at 50% 0%, rgba(38, 20, 6, .96), rgba(11, 6, 2, .98) 70%), var(--phosphor);
   border: 1px solid rgba(255, 170, 80, .3); border-radius: 10px; box-shadow: 0 0 0 4px rgba(14, 9, 6, .88), 0 14px 40px rgba(0, 0, 0, .6);
@@ -187,10 +200,19 @@ html.no3d .stage::before { display: none; }
 .diagram strong { display: block; font-weight: 600; color: var(--amber-hi); }
 .diagram span { display: block; font-size: .84em; color: var(--amber-dim); line-height: 1.35; }
 .diagram figcaption { margin-top: .7em; font-size: .86em; color: var(--amber-dim); }
+/* pictures of the real thing: amber like the rest of the display, in their own colours once enlarged */
 .plate { margin: .4em 0 1.1em; }
-.plate svg { display: block; width: 100%; max-width: 560px; height: auto; border: 1px solid var(--amber-faint); background: #f4ead6;
-  filter: sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(.78) contrast(1.15); }
-.plate figcaption { margin-top: .5em; font-size: .82em; color: var(--amber-dim); }
+.plate button { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--amber-faint); background: #120a04; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.plate img { display: block; width: 100%; height: auto; filter: grayscale(1) contrast(1.15) brightness(.78) sepia(1) saturate(2.3) hue-rotate(-11deg); }
+.plate.pixels img { image-rendering: pixelated; }
+/* a bright page is shown the way a terminal would show it: light writing on a dark ground */
+.plate.light img { filter: grayscale(1) invert(1) contrast(1.5) brightness(1.25) sepia(1) saturate(2.6) hue-rotate(-11deg); }
+.plate svg { position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; padding: 6px; border: 1px solid var(--amber-dim); border-radius: 4px; background: rgba(14, 7, 2, .82); fill: none; stroke: var(--amber); stroke-width: 1.2; }
+.plate button:hover svg { border-color: var(--amber); }
+.plate path + path, .plate.big path { display: none; }
+.plate.big path + path { display: inline; }
+.plate.big button { width: fit-content; margin: 0 auto; cursor: zoom-out; border-color: var(--amber-dim); }
+.plate.big img { width: auto; max-width: 100%; max-height: max(calc(62 * var(--vh)), 340px); filter: none; }
 .actions { display: flex; flex-wrap: wrap; gap: .7em; margin: 1.1em 0 .6em; }
 .dsp-scroll .act { display: inline-flex; align-items: center; min-height: 44px; padding: .55em 1.1em; font: 500 .8em/1 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase;
   text-decoration: none; border: 1px solid var(--amber-dim); color: var(--amber); background: transparent; cursor: pointer; text-shadow: inherit; border-radius: 4px; }
@@ -200,9 +222,13 @@ html.no3d .stage::before { display: none; }
 .entry h4 { margin: .2em 0 0; font-weight: 600; font-size: 1.05em; color: var(--amber-hi); }
 .entry-meta { margin: 0 0 .35em !important; color: var(--amber-dim); font-size: .88em; }
 .entry ul { margin: 0; padding-left: 1.2em; } .entry li { margin-bottom: .3em; }
-.courses { width: 100%; border-collapse: collapse; font-size: .88em; }
-.courses th, .courses td { text-align: left; padding: .35em .5em; border-bottom: 1px dotted var(--amber-faint); vertical-align: top; }
-.courses th { font-size: .78em; letter-spacing: .14em; text-transform: uppercase; color: var(--amber-dim); font-weight: 500; }
+.courses { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 2.4em; }
+.courses:has(> :nth-child(5)) { grid-template-columns: 1fr 1fr; }
+.courses li { padding: .7em 0 .75em; border-top: 1px dashed var(--amber-faint); }
+.courses a { font-weight: 600; }
+.keep { white-space: nowrap; }
+.courses .where { display: block; margin-top: .2em; font-size: .8em; letter-spacing: .06em; color: var(--amber-dim); }
+.dsp-scroll .courses p { margin: .25em 0 0; }
 .log { list-style: none; margin: 0; padding: 0; } .log li { margin-bottom: .9em; }
 .log a { font-weight: 600; } .log span { display: block; color: var(--amber-dim); }
 .email { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; margin-top: .6em; }
@@ -215,9 +241,10 @@ html.no3d .stage::before { display: none; }
 .dsp-page:has(> .plate) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); column-gap: 1.8em; align-content: start; }
 .dsp-page:has(> .plate) > * { grid-column: 1; }
 .dsp-page:has(> .plate) > .plate { grid-column: 2; grid-row: 1 / span 8; align-self: start; margin: .3em 0 0; }
+.dsp-page:has(> .plate) > .plate.big { grid-column: 1 / -1; grid-row: 1; margin: 0 0 1.4em; }
 
 /* --------------------------------------------------------- text nav + index */
-.text-nav { position: fixed; top: 12px; left: 12px; z-index: 40; display: flex; gap: 6px; }
+.text-nav { position: fixed; top: 12px; left: max(12px, env(safe-area-inset-left)); z-index: 40; display: flex; gap: 6px; }
 .index-plate { font: 600 12px/1 'Barlow Condensed', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #eadcc4; cursor: pointer;
   border: 1px solid rgba(234, 220, 196, .35); padding: .65em .95em; min-height: 32px; display: inline-flex; align-items: center; gap: 8px; border-radius: 2px;
   background: rgba(16, 10, 7, .6); }
@@ -236,6 +263,7 @@ html.display-open .text-nav { opacity: 0; pointer-events: none; }
 .index-inner a { color: #3f6f73; }
 .index-close { margin-top: 16px; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--ink); background: transparent; cursor: pointer; font: 600 13px 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; }
 .noscript-doc { position: absolute; inset: 5%; z-index: 30; overflow: auto; background: var(--paper); color: var(--ink); padding: 2rem; font-size: 17px; color-scheme: light; }
+.noscript-doc figure { margin: 1rem 0; } .noscript-doc img { max-width: 100%; height: auto; }
 
 /* --------------------------------------------------------- startup + motion */
 html:not(.ready) .scene { opacity: 0; }
@@ -247,12 +275,18 @@ html.ready .scene { animation: settle 1.4s ease-out; }
   .display::before { transition: none; }
 }
 
-/* --------------------------------------------------------- phones: the display takes the whole screen */
-@media (max-width: 700px) {
+/* --------------------------------------------------------- phones, upright or held sideways: the display takes the whole screen (app.js asks the same question) */
+@media (max-width: 700px), (max-height: 480px) and (orientation: landscape) {
   .display { padding: 0; }
   .dsp-frame { width: 100%; height: 100%; border-radius: 0; border: 0; box-shadow: none; font-size: 15px; }
-  .dsp-head { grid-template-columns: 1fr auto auto auto; padding: calc(10px + env(safe-area-inset-top)) 10px 10px 16px; gap: 6px 12px; font-size: 11.5px; }
+  .dsp-head { grid-template-columns: minmax(0, 1fr) auto auto auto; padding: calc(10px + env(safe-area-inset-top)) 10px 10px 16px; gap: 6px 12px; font-size: 11.5px; }
   .dsp-trk { grid-column: 1 / -1; grid-row: 2; }
+  /* the tape's name comes first and is always whole. The word after it drops to a second line, out of sight, where there is no room for all of it */
+  .dsp-tape { order: 1; flex: none; }
+  .dsp-tape::before { content: none; }
+  .dsp-word { order: 2; flex: 0 1 auto; min-width: 0; height: 1.2em; display: flex; flex-wrap: wrap; overflow: hidden; }
+  .dsp-word::before { content: ''; width: 1px; height: 1.2em; }
+  .dsp-state::before { content: '·'; margin-right: 10px; color: var(--amber-dim); }
   .dsp-min { display: grid; }
   .dsp-meter { display: none; }
   .dsp-tracks { padding: 10px 16px 2px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -264,11 +298,42 @@ html.ready .scene { animation: settle 1.4s ease-out; }
   .dsp-key { justify-content: center; flex-direction: column; gap: 4px; min-height: 50px; padding: 6px 2px; font-size: 9.5px; }
   .dsp-sound { min-height: 50px; padding: 0 10px; font-size: 0; gap: 0; }
   .dsp-sound::after { content: '♪'; font-size: 16px; margin-left: 6px; }
-  .dsp-page:has(> .plate) { display: block; }
-  .diagram ol { flex-direction: column; }
-  .diagram li:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -1.2em; transform: translateX(-50%); }
-  .flat-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* narrow: one thing below the other, and an enlarged picture goes from edge to edge */
+@media (max-width: 700px) and (min-height: 481px), (max-width: 700px) and (orientation: portrait) {
+  .dsp-page:has(> .plate) { display: block; }
+  .dsp-page:has(> .plate) > .plate { margin-bottom: 1em; }
+  .dsp-page:has(> .plate) > .plate.big { margin: 0 -16px 1em; }
+  .plate.big img { max-height: none; }
+  .courses:has(> :nth-child(5)) { grid-template-columns: none; }
+  .diagram ol { flex-direction: column; }
+  .diagram li { flex: none; }
+  .diagram li:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -1.2em; transform: translateX(-50%); }
+}
+
+/* held sideways there is hardly any height: one line above the text and one below it, and an enlarged picture covers everything */
+@media (max-height: 480px) and (orientation: landscape) {
+  .dsp-head, .dsp-tracks, .dsp-body, .dsp-foot { padding: 5px calc(12px + env(safe-area-inset-right)) 5px calc(16px + env(safe-area-inset-left)); }
+  .dsp-head { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .dsp-trk { grid-column: auto; grid-row: auto; }
+  .dsp-tracks { padding-top: 8px; padding-bottom: 2px; }
+  .dsp-body { padding-top: 10px; padding-bottom: 20px; }
+  .dsp-scroll { max-width: none; }
+  .dsp-foot { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .dsp-key { flex-direction: row; gap: 8px; min-height: 40px; font-size: 10.5px; }
+  .dsp-sound { min-height: 40px; }
+  .np-bar { right: auto; width: min(420px, 56vw); }   /* beside the cases, not over them */
+  /* the small picture beside the text, all of it in view */
+  .dsp-page:has(> .plate) { grid-template-columns: minmax(0, 1fr) fit-content(42%); }
+  .plate button { width: fit-content; }
+  .plate img { width: auto; max-width: 100%; max-height: calc(44 * var(--vh)); }
+  .dsp-body:has(.plate.big) { z-index: 2; }
+  .plate.big button { position: fixed; inset: 0; width: auto; display: grid; place-items: center; border: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .plate.big img { max-height: calc(100 * var(--vh)); }
+  .plate.big svg { right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 350px) { .dsp-tape { font-size: .84em; letter-spacing: .02em; } }
 
 /* the parts that change every moment paint on their own layers, so the glowing text never repaints with them */
 .dsp-meter, .dsp-time { will-change: transform; contain: paint; }

@@ -1,10 +1,12 @@
 {
   "tape": "about",
-  "_review": "Approved by the owner for launch (2026-11-24).",
+  "_review": "Approved by the owner for launch (2026-11-24). The descriptions for search engines were approved with the redesign (2026-12-26).",
+  "_description": "Meet Jack Carey: Napa hills, swimming holes, computer science at Duke, improv, and a belief that creativity and computation belong together.",
   "chapters": [
     {
       "slug": "side-a",
       "title": "Side A",
+      "_description": "Growing up in Napa, California: vineyards, golden hills, swimming holes found on Google Earth, and Mt. Tamalpais at sunset.",
       "pages": [
         {
           "blocks": [
@@ -19,6 +21,7 @@
     {
       "slug": "side-b",
       "title": "Side B",
+      "_description": "How Minecraft led to computer science at Duke, and what improv and theater have to do with designing games.",
       "pages": [
         {
           "blocks": [
@@ -33,6 +36,7 @@
     {
       "slug": "credits",
       "title": "Credits",
+      "_description": "The album credits: where it was recorded, what influenced it, the instruments, and the people to thank.",
       "pages": [
         {
           "blocks": [
@@ -41,7 +45,8 @@
               ["Mixed on", "Mt. Tamalpais, at sunset"],
               ["Influences", "Minecraft · improv · anything that surprises me"],
               ["Instruments", "PICO-8 · Lua · Python · JavaScript · three.js · an improv stage"],
-              ["Thanks", "My family, Duke Improv, Hoof 'n' Horn, and everyone who playtested"]
+              ["Thanks", "My family, Duke Improv, Hoof 'n' Horn, and everyone who playtested"],
+              ["Pictures", "Winery map © Mapbox © OpenStreetMap · Wikipedia text under CC BY-SA 4.0"]
             ] },
             { "t": "credit", "text": "Written and performed by Jack Carey." }
           ]

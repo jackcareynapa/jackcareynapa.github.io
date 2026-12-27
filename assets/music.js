@@ -27,6 +27,11 @@
       chords: [[38, [54, 57, 61, 64]], [35, [57, 61, 62, 66]], [43, [54, 59, 62, 69]], [45, [57, 61, 64, 66]]],
       scale: [74, 76, 78, 81, 83, 86],
     },
+    coursework: { // a rainy afternoon at a desk: plucked and even, rimshots like a pencil on a book
+      bpm: 84, swing: 0.6, seed: 67, keys: 'pluck', snare: 'rim', kickGain: 0.85, lead: 'whistle', leadOct: 0,
+      chords: [[45, [60, 64, 67, 71]], [38, [60, 64, 66, 69]], [43, [59, 62, 66, 69]], [40, [59, 62, 64, 67]]],
+      scale: [67, 69, 71, 74, 76, 79, 81, 83],
+    },
     contact: { // rose dusk: slow and close, rimshots, long chords
       bpm: 70, swing: 0.62, seed: 53, keys: 'rhodes', snare: 'rim', kickGain: 0.75, lead: 'whistle', leadOct: 0,
       chords: [[39, [55, 58, 62, 65]], [36, [51, 55, 58, 62]], [44, [56, 60, 63, 67]], [46, [58, 62, 65, 67]]],

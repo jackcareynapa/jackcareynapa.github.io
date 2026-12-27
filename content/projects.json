@@ -1,10 +1,12 @@
 {
   "tape": "projects",
-  "_review": "Approved by the owner for launch (2026-11-24).",
+  "_review": "Rewritten 2026-12-24, approved by the owner for launch (2026-12-26).",
+  "_description": "Things Jack Carey has built: a Wikipedia flight game, a tutorial that lies to you, and a map of Napa Valley wineries.",
   "chapters": [
     {
       "slug": "wikinaut",
       "title": "Wikinaut",
+      "_description": "Fly from any Wikipedia article to any other along the shortest chain of links. Built with Python, Flask, SQLite and JavaScript, and hosted on AWS.",
       "sources": [
         "https://github.com/jackcareynapa/wikinaut (README)",
         "Jack_Carey_Resume.pdf"
@@ -18,15 +20,16 @@
             },
             {
               "t": "p",
-              "text": "A space-themed navigation game for Wikipedia. Name a destination article and your ship flies the shortest link path there, hop by hop, through the real links on each live page."
+              "text": "Pick any Wikipedia article and fly there. Wikinaut finds the shortest chain of links, then pilots your ship through it, one real page at a time."
             },
             {
               "t": "plate",
-              "art": "starmap"
+              "src": "assets/shots/wikinaut.webp",
+              "alt": "Wikinaut on the Wikipedia article “Cassette tape”: a route to Napa, California by way of Magnavox is drawn on the star chart, and the rocket has just left its launch pad."
             },
             {
               "t": "note",
-              "text": "Python · Flask · JavaScript · SQLite · Fly.io"
+              "text": "Python · Flask · JavaScript · SQLite · AWS"
             },
             {
               "t": "credit",
@@ -60,15 +63,15 @@
               "items": [
                 {
                   "title": "Set coordinates",
-                  "text": "Open any English Wikipedia article and type a destination into the console. Autocomplete helps."
+                  "text": "Open any English Wikipedia article and type where you want to go. Autocomplete helps."
                 },
                 {
                   "title": "Chart course",
-                  "text": "The backend finds the shortest link path and draws it as a star map. When several routes tie, the pager steps through them."
+                  "text": "The shortest route appears as a star map. If several routes tie, flip through them and pick one."
                 },
                 {
                   "title": "Launch",
-                  "text": "The ship flies to each next link on the page and jumps through hyperspace to the next article, until you arrive."
+                  "text": "Your ship flies to the next link on the page and jumps through hyperspace to that article. Repeat until you arrive."
                 }
               ]
             }
@@ -85,19 +88,19 @@
               "nodes": [
                 {
                   "label": "Userscript",
-                  "sub": "console + flight on the live page"
+                  "sub": "draws the console and flies the ship on the live page"
                 },
                 {
                   "label": "Flask API",
-                  "sub": "Docker on Fly.io"
+                  "sub": "Docker on AWS"
                 },
                 {
                   "label": "Bidirectional BFS",
-                  "sub": "memory-mapped CSR arrays"
+                  "sub": "searches from both ends until they meet"
                 },
                 {
                   "label": "SQLite link graph",
-                  "sub": "built from Wikipedia dumps"
+                  "sub": "English Wikipedia's links, as of December 2026"
                 }
               ],
               "caption": ""
@@ -105,8 +108,9 @@
             {
               "t": "list",
               "items": [
-                "Rebuilt the multi-GB data pipeline in Python 3 for Wikipedia's 2024 schema change, which silently broke upstream builds.",
-                "Live-page link matching handles redirects, two page renderers and collapsed sections, with a direct-URL fallback."
+                "The multi-gigabyte data pipeline is rebuilt in Python 3, after a 2024 change to Wikipedia's database silently broke the original.",
+                "The ship finds its link on the live page even behind a redirect or inside a collapsed section. If the link is gone, it jumps straight to the article.",
+                "The next article loads while you fly, so one hop runs smoothly into the next."
               ]
             }
           ]
@@ -117,6 +121,7 @@
       "slug": "the-worst-tutorial-ever",
       "title": "The Worst Tutorial Ever",
       "short": "Worst Tutorial",
+      "_description": "A PICO-8 platformer tutorial that lies, glitches, scrambles your controls and never lets you skip it. Five lessons, one graded certificate.",
       "sources": [
         "https://jackcarey.itch.io/worst-tutorial-ever",
         "Jack_Carey_Resume.pdf"
@@ -130,15 +135,17 @@
             },
             {
               "t": "p",
-              "text": "A platformer tutorial that breaks itself as you play. The friendly narrator starts lying, the screen glitches, and the controls swap, lock and reshuffle."
+              "text": "A platformer tutorial that turns on you. The narrator starts out friendly, then lies, while the screen glitches and the controls scramble. Survive all five lessons and you earn a graded certificate."
             },
             {
               "t": "plate",
-              "art": "sign"
+              "src": "assets/shots/worst-tutorial.webp",
+              "alt": "Lesson 2 of the game, Jumping. TUTOR.EXE says: “The spikes are just decoration. Probably.” The player has just died, and red letters say: “Try not dying.”",
+              "pixels": true
             },
             {
               "t": "note",
-              "text": "PICO-8 · Lua · Prototype · Solo · itch.io disclosure: AI-assisted code"
+              "text": "PICO-8 · Lua · Solo prototype · AI-assisted code, as disclosed on itch.io"
             },
             {
               "t": "actions",
@@ -163,93 +170,25 @@
               "items": [
                 {
                   "text": "Follow the narrator.",
-                  "fix": "The narrator gradually corrupts and turns on you."
+                  "fix": "The narrator slowly corrupts, then turns on you."
                 },
                 {
                   "text": "Learn the controls.",
-                  "fix": "Directions swap, backtracking locks, and buttons remap every 3 seconds."
+                  "fix": "Directions swap, the way back locks, and the buttons remap every 3 seconds."
+                },
+                {
+                  "text": "Something broke? Install the patch.",
+                  "fix": "The patch is fake."
                 },
                 {
                   "text": "In a hurry? Press Skip Tutorial.",
                   "fix": "It never works."
+                },
+                {
+                  "text": "Finish to get your certificate.",
+                  "fix": "You do get one. It has your grade on it."
                 }
               ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "slug": "meme-studio",
-      "title": "Meme Studio",
-      "sources": [
-        "https://github.com/jackcareynapa/serverless-meme-generator",
-        "https://serverless-meme-generator.vercel.app/ (page description)",
-        "Jack_Carey_Resume.pdf"
-      ],
-      "pages": [
-        {
-          "blocks": [
-            {
-              "t": "h",
-              "text": "Meme Studio"
-            },
-            {
-              "t": "p",
-              "text": "Upload an image, add context, get three captioned memes."
-            },
-            {
-              "t": "plate",
-              "art": "proofs"
-            },
-            {
-              "t": "note",
-              "text": "Next.js · AWS Lambda · Amazon S3 · OpenAI API"
-            },
-            {
-              "t": "actions",
-              "items": [
-                {
-                  "label": "Open project",
-                  "href": "https://serverless-meme-generator.vercel.app/",
-                  "kind": "primary"
-                },
-                {
-                  "label": "View source",
-                  "href": "https://github.com/jackcareynapa/serverless-meme-generator",
-                  "kind": "secondary"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "blocks": [
-            {
-              "t": "kicker",
-              "text": "How it works"
-            },
-            {
-              "t": "diagram",
-              "nodes": [
-                {
-                  "label": "Browser",
-                  "sub": "describe + upload"
-                },
-                {
-                  "label": "Next.js on Vercel",
-                  "sub": "creates the job, asks OpenAI for captions"
-                },
-                {
-                  "label": "Amazon S3",
-                  "sub": "presigned direct upload, job status as JSON"
-                },
-                {
-                  "label": "Lambda + Sharp",
-                  "sub": "S3-triggered; renders three JPEGs"
-                }
-              ],
-              "caption": "No long-running app server: job state lives in S3 and the browser polls for it."
             }
           ]
         }
@@ -259,6 +198,7 @@
       "slug": "napa-valley-winery-map",
       "title": "Napa Valley Winery Map",
       "short": "Winery Map",
+      "_description": "An interactive map of 100 Napa Valley wineries, with filters for appellation, grape and Napa Green certification.",
       "sources": [
         "https://github.com/jackcareynapa/napavalleyvineyard (README)",
         "https://napavalleyvineyard.vercel.app/"
@@ -272,11 +212,13 @@
             },
             {
               "t": "p",
-              "text": "An interactive map of Napa Valley wineries, built from winery profile pages and shown as structured profiles on a Mapbox GL map."
+              "text": "A map of 100 wineries in the valley where I grew up. Filter by appellation, grape or Napa Green certification, then open one for its full profile."
             },
             {
               "t": "plate",
-              "art": "mapfold"
+              "src": "assets/shots/winery-map.webp",
+              "alt": "Napa Valley Winery Explorer: a list of 100 wineries with filters for appellation, varietal and Napa Green, next to a map where wineries that are close together share one numbered dot.",
+              "light": true
             },
             {
               "t": "note",
@@ -310,22 +252,22 @@
               "nodes": [
                 {
                   "label": "Firecrawl",
-                  "sub": "maps and scrapes winery profiles"
+                  "sub": "finds and saves each winery's page"
                 },
                 {
                   "label": "Parse",
-                  "sub": "regex extraction to structured JSON"
+                  "sub": "pulls out address, grapes, hours and more"
                 },
                 {
                   "label": "Geocode",
-                  "sub": "Mapbox Geocoding API"
+                  "sub": "turns addresses into map points, with Mapbox"
                 },
                 {
                   "label": "GeoJSON → map",
-                  "sub": "Mapbox GL JS"
+                  "sub": "Mapbox GL JS, with clusters, filters and search"
                 }
               ],
-              "caption": "A four-step data pipeline, each step a small Python tool."
+              "caption": "Firecrawl collects the pages. Three small Python tools do the rest."
             }
           ]
         }
